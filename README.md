@@ -6,8 +6,7 @@
 
 `dilemma-dynamics/` is the generated static application, published at
 `/dilemma-dynamics/`. It contains the **7,104-episode evaluation** across
-**temperatures 0 and 1**, saved recordings and PDF notes. The native post is
-`_posts/2026-10-23-dilemma-dynamics.md`.
+**temperatures 0 and 1** and saved recordings.
 
 The app opens **Play & understand** (`#play`): learn the repeated Prisoner's
 Dilemma, play yourself, watch bots, or watch saved Nemotron games with round
@@ -25,7 +24,7 @@ the localhost server keeps the key private and calls use the player's account.
 To update, run `npm ci` and `npm run build:public` in the source checkout, then
 replace this site's `dilemma-dynamics/` contents with `dist/web/`. The
 source license is included as `dilemma-dynamics/LICENSE.txt`. The website build uses an
-explicit allowlist of app assets, PDF notes, required figures and viewer data,
+explicit allowlist of app assets, required figures and viewer data,
 saved episodes and a website checksum manifest. Full scientific exports and TeX
 source stay in the repository. Local instructions, request records and private
 execution evidence stay local.
@@ -39,11 +38,11 @@ python3 bin/verify-dilemma-dynamics.py
 ```
 
 For a staged bundle check before Jekyll is available, use
-`python3 bin/verify-dilemma-dynamics.py --source-only`. This checks the actual
-post source, assets and data without claiming a full site build.
+`python3 bin/verify-dilemma-dynamics.py --source-only`. This checks the app
+assets and data without a full site build.
 
 The default verifier checks that Jekyll preserves every demo file byte for byte, the
-website checksums match, and post and asset links resolve. Keep
+website checksums match, and app asset links resolve. Keep
 `dilemma-dynamics/**` in `jekyll-minifier.exclude`: Vite already minifies the app.
 PurgeCSS processes only the theme's `assets/css/`, leaving demo CSS intact.
 

@@ -30,39 +30,29 @@ files = [path for path in source.rglob("*") if path.is_file()]
 if not files:
     raise SystemExit("Missing dilemma-dynamics build. Export it before verification.")
 
-if source_only:
-    # This validates staged assets and the actual post source, without claiming
-    # that the theme's Jekyll/PurgeCSS deployment pipeline has been executed.
-    post = root / "_posts/2026-10-23-dilemma-dynamics.md"
-    demo_links = re.findall(r"['\"](/dilemma-dynamics/[^'\"]*)['\"]", post.read_text())
-    if not demo_links:
-        raise SystemExit("Missing demo links in post source")
-    for url in demo_links:
-        path = unquote(urlsplit(url).path).removeprefix("/dilemma-dynamics/")
-        target = source / path
-        if target.is_dir():
-            target /= "index.html"
-        if not target.is_file():
-            raise SystemExit(f"Broken post-source demo URL: {url}")
-else:
+app = source if source_only else destination / "dilemma-dynamics"
+if not source_only:
+    published_files = {path.relative_to(app) for path in app.rglob("*") if path.is_file()}
+    if published_files != {path.relative_to(source) for path in files}:
+        raise SystemExit("Jekyll changed the dilemma-dynamics file set")
     for path in files:
-        published = destination / "dilemma-dynamics" / path.relative_to(source)
-        if not published.is_file() or published.read_bytes() != path.read_bytes():
-            raise SystemExit(f"Jekyll changed or omitted dilemma-dynamics/{path.relative_to(source)}")
-    post = destination / "blog/2026/dilemma-dynamics/index.html"
-    for page in (destination / "dilemma-dynamics/index.html", post):
-        parser = Links()
-        parser.feed(page.read_text())
-        demo_links = [url for url in parser.urls if url.startswith("/dilemma-dynamics/")]
-        if not demo_links:
-            raise SystemExit(f"Missing demo links in {page}")
-        for url in demo_links:
-            path = unquote(urlsplit(url).path).lstrip("/")
-            target = destination / path
-            if target.is_dir():
-                target /= "index.html"
-            if not target.is_file():
-                raise SystemExit(f"Broken demo URL: {url}")
+        relative_path = path.relative_to(source)
+        if (app / relative_path).read_bytes() != path.read_bytes():
+            raise SystemExit(f"Jekyll changed dilemma-dynamics/{relative_path}")
+
+page = app / "index.html"
+parser = Links()
+parser.feed(page.read_text())
+demo_links = [url for url in parser.urls if url.startswith("/dilemma-dynamics/")]
+if not demo_links:
+    raise SystemExit(f"Missing demo links in {page}")
+for url in demo_links:
+    path = unquote(urlsplit(url).path).removeprefix("/dilemma-dynamics/")
+    target = app / path
+    if target.is_dir():
+        target /= "index.html"
+    if not target.is_file():
+        raise SystemExit(f"Broken demo URL: {url}")
 
 episodes = []
 for temperature, directory in ((0, "research/temperature-zero"), (1, "research/temperature-one")):
@@ -97,10 +87,10 @@ manifest = json.loads((source / "website-manifest.json").read_text())
 website_files = {p.relative_to(source).as_posix() for p in files}
 if website_files != set(manifest["files"]) | {"website-manifest.json"}:
     raise SystemExit("Website file set differs from checksum manifest")
-required = {"index.html", "LICENSE.txt", "research/figures/primary-results.png", "research/figures/condition-effects.png", "research/figures/autonomous-self-play.png", "brands/nebius.svg", "brands/nvidia.svg", "brands/nebius-nvidia-hackathon.png", "research/paper/report.pdf", "research/viewer-study.json", "research/temperature-zero/episodes.json", "research/temperature-one/episodes.json"}
+required = {"index.html", "LICENSE.txt", "research/figures/primary-results.png", "research/figures/condition-effects.png", "research/figures/autonomous-self-play.png", "brands/nebius.svg", "brands/nvidia.svg", "brands/nebius-nvidia-hackathon.png", "research/viewer-study.json", "research/temperature-zero/episodes.json", "research/temperature-one/episodes.json"}
 if not required <= website_files:
     raise SystemExit("Required website assets are missing")
-allowed = re.compile(r"(?:index\.html|LICENSE\.txt|assets/[^/]+\.(?:js|css)|brands/(?:nebius\.svg|nvidia\.svg|nebius-nvidia-hackathon\.png)|research/(?:paper/report\.pdf|figures/(?:primary-results|condition-effects|autonomous-self-play)\.png|temperature-(?:zero|one)/episodes\.json|viewer-study\.json))")
+allowed = re.compile(r"(?:index\.html|LICENSE\.txt|assets/[^/]+\.(?:js|css)|brands/(?:nebius\.svg|nvidia\.svg|nebius-nvidia-hackathon\.png)|research/(?:figures/(?:primary-results|condition-effects|autonomous-self-play)\.png|temperature-(?:zero|one)/episodes\.json|viewer-study\.json))")
 private = re.compile(r"uncertainBillingAttempts|accountingAmendment|publication-review\.json|accounting\.json|AGENTS\.md|campaignCapUsd|additionalBudgetUsd|unresolvedMaximumExposure|budgetCeiling|evidenceHead|specSha256|sourceSha256")
 for name, expected in manifest["files"].items():
     if not allowed.fullmatch(name):
@@ -122,4 +112,4 @@ for asset in (source / "assets").glob("*.js"):
         raise SystemExit(f"Local server controls found in {asset.name}")
 
 mode = "Staged source verification (Jekyll not run)" if source_only else "Jekyll copy verification"
-print(f"{mode}: {len(files)} allowlisted files; 7,104 episodes, chart data, checksums, privacy and post links verified.")
+print(f"{mode}: {len(files)} allowlisted files; 7,104 episodes, chart data, checksums, privacy and app asset links verified.")
